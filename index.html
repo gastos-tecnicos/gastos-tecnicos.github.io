@@ -311,6 +311,7 @@ header.top .eyebrow{margin-top:6px}
   <div class="monthbar"><h2 id="mTitle"></h2><span id="mTotal"></span></div>
   <div class="tools">
     <button class="ghost warn" id="btnPresentar" type="button" hidden>Marcar como entregados</button>
+    <button class="ghost warn" id="btnInforme" type="button">Informe Hoopo</button>
     <button class="ghost" id="btnPdf" type="button">PDF del mes</button>
   </div>
   <div class="seg c4 filtro" id="segFiltro" role="group" aria-label="Mostrar" hidden>
@@ -348,13 +349,18 @@ header.top .eyebrow{margin-top:6px}
       </div>
       <div class="f" id="boxCliente" hidden><label for="fCliente">Cliente</label><input type="text" id="fCliente" placeholder="Nombre de quien lo lleva instalado" autocomplete="off"></div>
       <div class="box" id="boxUnid" hidden></div>
+      <div class="two" id="boxInf">
+        <div class="f"><label for="fOt">Cliente / OT</label><input type="text" id="fOt" placeholder="Opcional" autocomplete="off"></div>
+        <div class="f"><label for="fFact">N.º factura</label><input type="text" id="fFact" placeholder="Opcional" autocomplete="off"></div>
+      </div>
+      <div class="f" id="boxTrab"><label for="fTrab">Trabajo realizado</label><input type="text" id="fTrab" placeholder="Instalación, avería, Starlink…" autocomplete="off"></div>
       <div class="f" id="boxImporte">
         <label for="fImporte" id="lImporte">Importe (€)</label>
         <input type="text" id="fImporte" inputmode="decimal" placeholder="0,00" class="num" autocomplete="off">
         <div class="quick" id="quick"></div>
       </div>
-      <div class="f"><label for="fLugar">Dónde (opcional)</label><input type="text" id="fLugar" placeholder="Pueblo, zona o restaurante" autocomplete="off"></div>
-      <div class="f"><label for="fNota">Nota (opcional)</label><input type="text" id="fNota" placeholder="Nº de orden, cliente, pedido…" autocomplete="off"></div>
+      <div class="f"><label for="fLugar">Municipio (opcional)</label><input type="text" id="fLugar" placeholder="Pueblo o zona" autocomplete="off"></div>
+      <div class="f"><label for="fNota">Nota (opcional)</label><input type="text" id="fNota" placeholder="Restaurante, observaciones…" autocomplete="off"></div>
       <div class="f" id="boxFoto">
         <span class="lab">Foto de la factura o ticket</span>
         <div class="photo">
@@ -500,6 +506,7 @@ header.top .eyebrow{margin-top:6px}
     <form id="formPerfil" novalidate>
       <div class="f"><label for="aNombre">Tu nombre completo (sale en los informes)</label><input type="text" id="aNombre" autocomplete="name"></div>
       <div class="f"><label for="aEmpresa">Empresa (sale en el mensaje de reclamación)</label><input type="text" id="aEmpresa" autocomplete="organization"></div>
+      <div class="f"><label for="aZona">Provincia / zona habitual (sale en el informe de Hoopo)</label><input type="text" id="aZona" placeholder="Ej. Granada (Costa Tropical)" autocomplete="off"></div>
       <div class="f"><label for="aDias">Avisarme cuando un importe lleve más de estos días esperando</label><input type="number" id="aDias" min="7" max="365" inputmode="numeric"></div>
       <label class="tog"><input type="checkbox" id="aSimple"> En mi empresa no hace falta entregar los gastos (solo «te deben» y «cobrado»)</label>
       <button class="save" type="submit" id="btnPerfil">Guardar datos</button>
@@ -941,6 +948,53 @@ $('btnReclPdf').addEventListener('click',()=>{
              {titulo:'Pendiente por concepto',lineas:[...porConcepto(l),['Total pendiente de cobro',sum(l),true]]}]});
 });
 
+/* ---------- informe mensual de Hoopo (plantilla oficial) ---------- */
+let tplImg=null;
+async function plantilla(){
+  if(tplImg)return tplImg;
+  const r=await fetch('informe-hoopo.png');if(!r.ok)throw new Error('plantilla');
+  const b=await r.blob();tplImg=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(b);});
+  return tplImg;
+}
+const esFactura=g=>!esVenta(g)&&pideFoto(g);
+$('btnInforme').addEventListener('click',async()=>{
+  const btn=$('btnInforme'),txt=btn.textContent;
+  const lista=asc(items.filter(g=>ymOf(g.fecha)===mes&&esFactura(g)));
+  if(!lista.length){flash('No hay dietas ni gastos con factura en '+ymLabel(mes,false)+'.');return;}
+  if(!window.jspdf||!window.jspdf.jsPDF){flash('No se pudo cargar el generador de PDF. Comprueba la conexión y recarga.');return;}
+  btn.disabled=true;btn.textContent='Generando…';
+  try{
+    const img=await plantilla();
+    const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4',orientation:'landscape'});
+    const W=841.89,H=595.28,X=[38.3,89.3,171.5,282.0,477.6,557.0,636.4,698.7,803.6],FIL=10,ALTO=24.94,Y0=135.8;
+    const celda=(x0,x1,top,bot,v,o={})=>{if(!v)return;const size=o.size||8;doc.setFont('helvetica',o.bold?'bold':'normal');doc.setFontSize(size);
+      let l=doc.splitTextToSize(String(v),x1-x0-8);if(l.length>2)l=[l[0],l[1].replace(/.{0,2}$/,'…')];
+      const fs=l.length>1?Math.min(size,7):size;doc.setFontSize(fs);
+      const mid=(top+bot)/2,y0=mid-(l.length-1)*fs*0.55+fs*0.35;
+      l.forEach((t,i)=>o.right?doc.text(t,x1-5,y0+i*fs*1.1,{align:'right'}):doc.text(t,x0+4,y0+i*fs*1.1));};
+    const paginas=Math.ceil(lista.length/FIL),total=sum(lista);
+    for(let p=0;p<paginas;p++){
+      if(p)doc.addPage();
+      doc.addImage(img,'PNG',0,0,W,H);
+      celda(127.6,303.3,52.8,74.1,nombreUsuario()||user.email,{size:9});
+      celda(371.3,462.0,52.8,74.1,cap(ymLabel(mes,false)),{size:9});
+      celda(572.6,802.2,52.8,74.1,meta().zona||'',{size:9});
+      lista.slice(p*FIL,(p+1)*FIL).forEach((g,i)=>{
+        const t=Y0+i*ALTO,b=t+ALTO;
+        const v=[fechaEs(g.fecha),g.lugar,g.ot,g.trabajo,label(g),g.n_factura,eur(g.importe),g.nota];
+        v.forEach((x,j)=>celda(X[j],X[j+1],t,b,x,{right:j===6}));
+      });
+      if(p===paginas-1)celda(686,802.2,387.2,415.6,eur(total),{size:10,bold:true,right:true});
+      else celda(686,802.2,387.2,415.6,'Sigue en pág. '+(p+2),{size:8,right:true});
+      if(paginas>1){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(`Página ${p+1} de ${paginas}`,W-40,H-20,{align:'right'});}
+    }
+    doc.save(`Informe_Gastos_HOOPO_${mes}_${slug(nombreUsuario()||'tecnico')}.pdf`);
+    const falta=lista.filter(g=>!g.ot||!g.trabajo||!g.n_factura).length;
+    if(falta)flash(`Informe descargado. ${falta} gasto${falta>1?'s':''} sin OT, trabajo o n.º factura: rellénalo${falta>1?'s':''} a mano o complétalo${falta>1?'s':''} en la app.`,8000);
+  }catch(e){flash('No se pudo generar el informe. Comprueba la conexión y vuelve a intentarlo.');}
+  finally{btn.disabled=false;btn.textContent=txt;}
+});
+
 /* ---------- comisiones para WhatsApp ---------- */
 let kMeses=[];
 const esVenta=g=>/comisi/i.test(label(g))||conceptoDe(g)?.modo==='unidades'||(Array.isArray(g.unidades)&&g.unidades.length>0);
@@ -1170,7 +1224,7 @@ function openSheet(g){
   $('sTitle').textContent=g?'Editar gasto':'Añadir gasto';
   $('fFecha').value=F.fecha;$('fHora').value=F.hora||n.hora;
   $('fImporte').value=!F.units&&F.importe!=null?eur0(F.importe):'';
-  $('fLugar').value=g?.lugar||'';$('fNota').value=g?.nota||'';$('fCliente').value=g?.cliente||'';$('fFoto').value='';
+  $('fLugar').value=g?.lugar||'';$('fNota').value=g?.nota||'';$('fCliente').value=g?.cliente||'';$('fOt').value=g?.ot||'';$('fTrab').value=g?.trabajo||'';$('fFact').value=g?.n_factura||'';$('fFoto').value='';
   $('btnDel').hidden=!g;$('btnDel').textContent='Eliminar gasto';$('fErr').hidden=true;
   $('dupBox').hidden=!(g&&esDup(g));
   syncForm();abrir('sheet');$('btnBack').focus();
@@ -1186,7 +1240,7 @@ async function syncForm(){
   $('boxHora').hidden=!F.pideHora;$('rowFecha').classList.toggle('solo',!F.pideHora);
   const uni=!!F.units;
   $('boxUnid').hidden=!uni;$('boxImporte').hidden=uni;
-  $('boxCliente').hidden=!uni;$('lFecha').textContent=uni?'Fecha de instalación':'Fecha';
+  $('boxCliente').hidden=!uni;$('boxInf').hidden=uni;$('boxTrab').hidden=uni;$('lFecha').textContent=uni?'Fecha de instalación':'Fecha';
   if(uni)$('boxUnid').innerHTML=F.units.map((u,i)=>`<div class="ctr"><div class="l"><b>${esc(u.nombre)}</b><span>${eur(u.precio)} cada una</span></div>
     <div class="k"><button type="button" data-u="${i}" data-d="-1" aria-label="Quitar ${esc(u.nombre)}">−</button><output class="num">${u.cantidad}</output><button type="button" data-u="${i}" data-d="1" aria-label="Sumar ${esc(u.nombre)}">+</button></div></div>`).join('');
   const rap=(c?.rapidos||[]).map(Number).filter(v=>v>0);
@@ -1259,6 +1313,7 @@ $('form').addEventListener('submit',async e=>{
     concepto_id:c?.id||null,concepto_nombre:F.cnombre,unidades:F.units?F.units.filter(u=>u.cantidad>0):null,
     lugar:$('fLugar').value.trim().slice(0,120),nota:$('fNota').value.trim().slice(0,200),
     cliente:F.units?$('fCliente').value.trim().slice(0,80):'',
+    ot:F.units?'':$('fOt').value.trim().slice(0,80),trabajo:F.units?'':$('fTrab').value.trim().slice(0,120),n_factura:F.units?'':$('fFact').value.trim().slice(0,40),
     estado:F.estado,presentado_el:F.estado==='pendiente'?null:($('fPres').value||null)};
   if(F.estado!=='cobrado'&&!sinCobros)row.cobro_id=null;
   try{
@@ -1298,7 +1353,7 @@ function renderCpts(){
 function abrirAj(){
   $('btnExport').textContent='CSV de '+ymLabel(mes,false);
   if(faltaV2){flash('Falta actualizar la base de datos: ejecuta v2.sql en Supabase y recarga.',9000);return;}
-  $('aNombre').value=nombreUsuario();$('aEmpresa').value=empresa();$('aDias').value=diasAviso();$('aSimple').checked=simple();
+  $('aNombre').value=nombreUsuario();$('aEmpresa').value=empresa();$('aDias').value=diasAviso();$('aZona').value=(meta().zona||'');$('aSimple').checked=simple();
   E=null;$('cptEditor').hidden=true;$('btnNewCpt').hidden=false;renderCpts();abrir('sheetAj');
 }
 $('btnAjustes').addEventListener('click',abrirAj);
@@ -1306,7 +1361,7 @@ $('btnBackAj').addEventListener('click',()=>{cerrar('sheetAj');render();});
 $('formPerfil').addEventListener('submit',async e=>{
   e.preventDefault();
   const dias=parseInt($('aDias').value,10);
-  const data={nombre:$('aNombre').value.trim().slice(0,80),empresa:$('aEmpresa').value.trim().slice(0,80),dias_aviso:dias>=7&&dias<=365?dias:30,sin_entrega:$('aSimple').checked};
+  const data={nombre:$('aNombre').value.trim().slice(0,80),empresa:$('aEmpresa').value.trim().slice(0,80),dias_aviso:dias>=7&&dias<=365?dias:30,zona:$('aZona').value.trim().slice(0,60),sin_entrega:$('aSimple').checked};
   const r=await sb.auth.updateUser({data});
   if(r.error){flash('No se pudieron guardar tus datos. Vuelve a intentarlo.');return;}
   user=r.data.user;$('aDias').value=diasAviso();flash('Datos guardados.');render();
