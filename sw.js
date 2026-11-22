@@ -1,7 +1,7 @@
 // Service worker de Gastos de Trabajo.
 // La app siempre intenta cargar la última versión de la red; la copia guardada
 // solo se usa si no hay cobertura. Los datos (Supabase) nunca se guardan aquí.
-const CACHE = 'gastos-v20';
+const CACHE = 'gastos-v21';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-hoopo.png', './icons/abubilla.png', './informe-hoopo.png'];
 
 self.addEventListener('install', e => {

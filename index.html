@@ -258,6 +258,20 @@ header.top .eyebrow{margin-top:6px}
 .login .eyebrow::before{background:var(--accent)}
 .login .brandimg{width:84px;height:auto}
 
+/* ===== Horas extra ===== */
+.hcard{margin-top:16px;width:100%;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:var(--shadow);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.hcard .l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hcard small{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hcard b{font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
+.hcard .l>span{font-size:13px;color:var(--muted)}
+.hcard .go{font-size:28px;line-height:1;color:var(--teal-ink)}
+.hbig{background:var(--head);color:var(--head-fg);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:4px}
+.hbig .lab{color:var(--head-muted)}
+.hbig b{font-size:40px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.hbig .hint{color:var(--head-muted)}
+.hbig.neg b{color:var(--accent)}
+.pill.hx{color:var(--pres);background:var(--pres-bg)} .pill.hd{color:var(--ok);background:var(--ok-bg)}
+
 /* ===== Autoría ===== */
 .autor{font-size:11px;line-height:1.4;color:var(--muted);text-align:center;padding:24px 8px 0}
 </style>
@@ -306,6 +320,10 @@ header.top .eyebrow{margin-top:6px}
   </section>
   <div class="queue" id="queue" hidden><span id="queueTxt"></span><button type="button" id="btnQueue">Enviar ahora</button></div>
   <section class="alerts" id="alerts" hidden aria-labelledby="alertsT"><h2 id="alertsT">Revisa esto</h2><div id="alertList" style="display:flex;flex-direction:column;gap:8px"></div></section>
+  <button type="button" class="hcard" id="btnHoras">
+    <span class="l"><small>Horas extra · descanso que te deben</small><b class="num" id="hTot">—</b><span id="hSub">Toca para apuntar horas extra</span></span>
+    <span class="go" aria-hidden="true">›</span>
+  </button>
   <nav class="months" id="months" aria-label="Meses"></nav>
   <div class="cats" id="cats"></div>
   <div class="monthbar"><h2 id="mTitle"></h2><span id="mTotal"></span></div>
@@ -477,6 +495,66 @@ header.top .eyebrow{margin-top:6px}
   </div>
 </div>
 
+<!-- ===== Horas extra ===== -->
+<div class="sheet" id="sheetHoras" hidden role="dialog" aria-modal="true" aria-labelledby="hTitle">
+  <div class="wrap">
+    <div class="shead">
+      <button class="back" id="btnBackHoras" type="button" aria-label="Volver">‹</button>
+      <h2 id="hTitle">Horas extra</h2>
+    </div>
+    <div class="stack">
+      <div class="hbig">
+        <span class="lab">Descanso que te deben</span>
+        <b class="num" id="hDebe">0 h</b>
+        <span class="hint" id="hDebeTxt"></span>
+      </div>
+      <div class="sum" id="hSum"></div>
+      <div class="btnrow">
+        <button type="button" class="primary" id="btnHExtra">+ Horas extra</button>
+        <button type="button" id="btnHDisf">+ He descansado</button>
+      </div>
+      <span class="hint">Cada hora extra genera horas de descanso según el factor (1,6 por defecto). Cuando te den el día o las horas libres, apúntalo en «He descansado» y se descuenta.</span>
+      <div class="list" id="hList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Apunte de horas ===== -->
+<div class="sheet" id="sheetHora" hidden role="dialog" aria-modal="true" aria-labelledby="hfTitle">
+  <div class="wrap">
+    <div class="shead">
+      <button class="back" id="btnBackHora" type="button" aria-label="Volver">‹</button>
+      <h2 id="hfTitle">Horas extra</h2>
+    </div>
+    <form id="formHora" novalidate>
+      <div class="f">
+        <span class="lab" id="lHTipo">Qué apuntas</span>
+        <div class="seg c2" id="segHTipo" role="group" aria-labelledby="lHTipo">
+          <button type="button" data-ht="extra">Horas extra</button>
+          <button type="button" data-ht="disfrute">Descanso disfrutado</button>
+        </div>
+      </div>
+      <div class="f"><label for="hFecha">Fecha</label><input type="date" id="hFecha" required></div>
+      <div class="two" id="hTramo">
+        <div class="f"><label for="hDesde">Desde</label><input type="time" id="hDesde"></div>
+        <div class="f"><label for="hHasta">Hasta</label><input type="time" id="hHasta"></div>
+      </div>
+      <div class="two">
+        <div class="f"><label for="hHoras">Horas</label><input type="text" id="hHoras" inputmode="decimal" class="num" placeholder="Ej. 2,5 o 2:30" autocomplete="off"></div>
+        <div class="f" id="hFactorBox"><label for="hFactor">Factor</label><input type="text" id="hFactor" inputmode="decimal" class="num" placeholder="1,6" autocomplete="off"></div>
+      </div>
+      <span class="hint" id="hHint">Pon la hora de inicio y fin y se calcula sola (si pasa de medianoche también). O escribe las horas directamente.</span>
+      <div class="f"><label for="hNota">Nota (opcional)</label><input type="text" id="hNota" placeholder="Aviso, cliente, motivo…" autocomplete="off"></div>
+      <div class="foot">
+        <div class="total"><span id="hResLab">Descanso que generas</span><b class="num" id="hRes">0 h</b></div>
+        <p class="err" id="hErr" hidden></p>
+        <button class="save" id="btnSaveHora" type="submit">Guardar</button>
+        <button class="del" id="btnDelHora" type="button" hidden>Eliminar apunte</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ===== Qué cuenta en el total ===== -->
 <div class="sheet" id="sheetFiltro" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
   <div class="wrap">
@@ -589,7 +667,7 @@ if(!window.supabase||SUPABASE_URL.includes('TU-PROYECTO')){
   return;
 }
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let user=null,items=[],conceptos=[],cobros=[],sinCobros=false,faltaV2=false;
+let user=null,items=[],conceptos=[],cobros=[],sinCobros=false,faltaV2=false,horas=[],sinHoras=false;
 let mes=ymOf(nowParts().fecha),loaded=false,filtro='todos',presArmed=false,pdfArmado=null,alcance='todo';
 
 const meta=()=>user?.user_metadata||{};
@@ -645,6 +723,8 @@ async function cargar(){
   items=data.map(g=>({...g,hora:g.hora?String(g.hora).slice(0,5):'',importe:Number(g.importe)}));
   const r2=await sb.from('cobros').select('*').order('fecha',{ascending:false}).order('created_at',{ascending:false});
   if(r2.error){cobros=[];sinCobros=true;}else{cobros=r2.data.map(c=>({...c,importe:Number(c.importe),marcado:Number(c.marcado)}));sinCobros=false;}
+  const r3=await sb.from('horas').select('*').order('fecha',{ascending:false}).order('created_at',{ascending:false});
+  if(r3.error){horas=[];sinHoras=true;}else{horas=r3.data.map(h=>({...h,minutos:Number(h.minutos),factor:Number(h.factor),desde:h.desde?String(h.desde).slice(0,5):'',hasta:h.hasta?String(h.hasta).slice(0,5):''}));sinHoras=false;}
   loaded=true;render();
   if(faltaV2)flash('Falta actualizar la base de datos: ejecuta v2.sql en Supabase y recarga.',15000);
   enviarCola(true);
@@ -652,7 +732,7 @@ async function cargar(){
 
 function showView(logged){
   $('vLogin').hidden=logged;$('vApp').hidden=!logged;$('btnAdd').hidden=!logged;
-  if(!logged){for(const s of document.querySelectorAll('.sheet'))s.hidden=true;document.body.style.overflow='';items=[];loaded=false;}
+  if(!logged){for(const s of document.querySelectorAll('.sheet'))s.hidden=true;document.body.style.overflow='';items=[];horas=[];loaded=false;}
 }
 sb.auth.onAuthStateChange((ev,session)=>{
   const u=session?.user||null;const changed=(u?.id)!==(user?.id);
@@ -731,7 +811,7 @@ function render(){
   const exC=excluidos(),exM=mesesFuera();
   $('pCon').innerHTML=nombresConceptos().map(n=>`<button type="button" class="pf" data-pc="${esc(n)}" aria-pressed="${!exC.includes(n)}">${esc(n)}</button>`).join('');
   $('pMes').innerHTML=mesesConGastos().map(m=>`<button type="button" class="pf" data-pm="${m}" aria-pressed="${!exM.includes(m)}">${esc(ymLabel(m,true))}</button>`).join('')||'<span class="hint">Aún no hay meses con gastos.</span>';
-  renderAvisos();renderCobros();
+  renderAvisos();renderCobros();renderHCard();
 
   const yms=new Set(items.map(g=>ymOf(g.fecha)));yms.add(ymOf(nowParts().fecha));yms.add(mes);
   $('months').innerHTML=[...yms].filter(Boolean).sort().reverse().map(ym=>{
@@ -1058,12 +1138,144 @@ $('btnCopia').addEventListener('click',async()=>{
     }
     btn.textContent='Preparando archivo…';
     zip.file('gastos.csv',csvDe(lista,nombres));
-    zip.file('gastos.json',JSON.stringify({exportado:new Date().toISOString(),trabajador:nombreUsuario()||user.email,empresa:empresa(),conceptos,cobros,gastos:lista.map(g=>({...g,archivo_foto:nombres[g.id]||null}))},null,2));
-    zip.file('LEEME.txt','Copia de seguridad de Gastos de Trabajo.\r\n\r\ngastos.csv: se abre con Excel (separado por punto y coma).\r\ngastos.json: copia completa de los datos (gastos, conceptos y cobros).\r\nfotos/: justificantes; el nombre de cada foto aparece en la columna "Foto" del CSV.\r\n');
+    zip.file('gastos.json',JSON.stringify({exportado:new Date().toISOString(),trabajador:nombreUsuario()||user.email,empresa:empresa(),conceptos,cobros,horas,gastos:lista.map(g=>({...g,archivo_foto:nombres[g.id]||null}))},null,2));
+    zip.file('LEEME.txt','Copia de seguridad de Gastos de Trabajo.\r\n\r\ngastos.csv: se abre con Excel (separado por punto y coma).\r\ngastos.json: copia completa de los datos (gastos, conceptos, cobros y horas extra).\r\nfotos/: justificantes; el nombre de cada foto aparece en la columna "Foto" del CSV.\r\n');
     descargar(await zip.generateAsync({type:'blob'}),`copia-gastos-${nowParts().fecha}.zip`);
     flash(fallos.length?`Copia descargada, pero ${fallos.length} foto${fallos.length>1?'s':''} no se pudo copiar. Vuelve a intentarlo con mejor conexión.`:`Copia descargada: ${lista.length} gastos y ${conFoto.length} fotos.`,7000);
   }catch(e){flash('No se pudo crear la copia. Vuelve a intentarlo.');}
   finally{btn.disabled=false;btn.textContent=txt;}
+});
+
+/* ---------- horas extra ---------- */
+const FACTOR_DEF=1.6;
+const genMin=h=>h.tipo==='extra'?Math.round(h.minutos*(Number(h.factor)||FACTOR_DEF)):0;
+function fmtH(min,signo){
+  const neg=min<0;let m=Math.abs(Math.round(min));const h=Math.floor(m/60);m=m%60;
+  const t=h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`;
+  return (neg&&signo?'−':'')+t;
+}
+const fmtF=f=>(Number(f)||FACTOR_DEF).toLocaleString('es-ES',{maximumFractionDigits:2});
+function parseHoras(v){
+  v=String(v||'').trim().toLowerCase().replace(/\s+/g,'');if(!v)return 0;
+  let m=v.match(/^(\d{1,3})[:h'](\d{1,2})(m|min)?$/);if(m)return +m[1]*60+ +m[2];
+  m=v.match(/^(\d{1,3})(h)?$/);if(m)return +m[1]*60;
+  m=v.match(/^(\d{1,3})(m|min)$/);if(m)return +m[1];
+  const n=parseFloat(v.replace(',','.').replace(/h$/,''));return isFinite(n)?Math.round(n*60):0;
+}
+function tramoMin(a,b){
+  if(!a||!b)return 0;const [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);
+  let d=(bh*60+bm)-(ah*60+am);if(d<=0)d+=1440;return d;
+}
+function totalesHoras(){
+  const ex=horas.filter(h=>h.tipo==='extra'),di=horas.filter(h=>h.tipo==='disfrute');
+  const hechas=ex.reduce((s,h)=>s+h.minutos,0),gen=ex.reduce((s,h)=>s+genMin(h),0),disf=di.reduce((s,h)=>s+h.minutos,0);
+  return {hechas,gen,disf,debe:gen-disf,nEx:ex.length,nDi:di.length};
+}
+function renderHCard(){
+  if(!loaded){$('hTot').textContent='—';$('hSub').textContent='Cargando…';return;}
+  if(sinHoras){$('hTot').textContent='Sin preparar';$('hSub').textContent='Falta ejecutar horas.sql en Supabase';return;}
+  const t=totalesHoras();
+  if(!horas.length){$('hTot').textContent='0 h';$('hSub').textContent='Toca para apuntar horas extra';return;}
+  $('hTot').textContent=t.debe>=0?fmtH(t.debe):'Has descansado '+fmtH(-t.debe)+' de más';
+  $('hSub').textContent=`${fmtH(t.hechas)} extra hechas · ${fmtH(t.disf)} ya descansadas`;
+}
+function renderHoras(){
+  const t=totalesHoras();
+  $('hDebe').textContent=fmtH(Math.abs(t.debe));
+  $('hDebe').parentElement.classList.toggle('neg',t.debe<0);
+  $('hDebe').previousElementSibling.textContent=t.debe<0?'Has descansado de más':'Descanso que te deben';
+  $('hDebeTxt').textContent=t.debe<0?'Has disfrutado más descanso del que habías generado.':t.debe===0&&horas.length?'Estás al día.':`Equivale a ${(t.debe/60).toLocaleString('es-ES',{maximumFractionDigits:2})} horas.`;
+  $('hSum').innerHTML=`<div><span>Horas extra hechas (${t.nEx})</span><span class="num">${fmtH(t.hechas)}</span></div>
+    <div><span>Descanso generado</span><span class="num">${fmtH(t.gen)}</span></div>
+    <div><span>Descanso ya disfrutado (${t.nDi})</span><span class="num">− ${fmtH(t.disf)}</span></div>
+    <div class="t"><span>${t.debe<0?'Descansado de más':'Te deben'}</span><span class="num">${fmtH(Math.abs(t.debe))}</span></div>`;
+  if(!horas.length){$('hList').innerHTML='<div class="empty"><b>Sin horas apuntadas</b><span>Pulsa «+ Horas extra» cuando hagas horas de más en la guardia.</span></div>';return;}
+  const lista=[...horas].sort((a,b)=>((b.fecha||'')+(b.desde||'')+(b.created_at||'')).localeCompare((a.fecha||'')+(a.desde||'')+(a.created_at||'')));
+  let html='',lastM='';
+  for(const h of lista){
+    const ym=ymOf(h.fecha);
+    if(ym!==lastM){lastM=ym;
+      const delMes=horas.filter(x=>ymOf(x.fecha)===ym);
+      const ex=delMes.filter(x=>x.tipo==='extra').reduce((s,x)=>s+x.minutos,0),gen=delMes.reduce((s,x)=>s+genMin(x),0),di=delMes.filter(x=>x.tipo==='disfrute').reduce((s,x)=>s+x.minutos,0);
+      html+=`<div class="day">${esc(cap(ymLabel(ym,false)))} · ${fmtH(ex)} extra → ${fmtH(gen)} descanso${di?' · '+fmtH(di)+' descansadas':''}</div>`;
+    }
+    const ext=h.tipo==='extra';
+    const partes=[fechaEs(h.fecha),h.desde&&h.hasta?`${h.desde}–${h.hasta}`:'',ext?`×${fmtF(h.factor)} = ${fmtH(genMin(h))} de descanso`:'',h.nota].filter(Boolean).map(esc);
+    html+=`<div class="row" data-h="${esc(h.id)}" role="button" tabindex="0" aria-label="Editar apunte del ${esc(h.fecha)}">
+      <div class="l"><b>${ext?'Horas extra':'Descanso disfrutado'}</b><span>${partes.join(' · ')}</span></div>
+      <div class="r"><b class="num">${ext?'':'− '}${fmtH(h.minutos)}</b><span class="pill ${ext?'hx':'hd'}">${ext?'Extra':'Descanso'}</span></div>
+    </div>`;
+  }
+  $('hList').innerHTML=html;
+}
+function abrirHoras(){
+  if(!loaded)return;
+  if(sinHoras){flash('Falta preparar la base de datos para las horas: ejecuta horas.sql en Supabase y recarga.',9000);return;}
+  renderHoras();abrir('sheetHoras');
+}
+let H=null,savingH=false,delHArmed=false;
+function abrirHora(h,tipo){
+  const ult=horas.find(x=>x.tipo==='extra');
+  H=h?{id:h.id,tipo:h.tipo}:{id:null,tipo:tipo||'extra'};
+  $('hFecha').value=h?h.fecha:nowParts().fecha;
+  $('hDesde').value=h?h.desde:'';$('hHasta').value=h?h.hasta:'';
+  $('hHoras').value=h?String(Math.round(h.minutos/60*100)/100).replace('.',','):'';
+  if(h&&h.minutos%60&&!(h.desde&&h.hasta))$('hHoras').value=`${Math.floor(h.minutos/60)}:${pad(h.minutos%60)}`;
+  $('hFactor').value=fmtF(h&&h.tipo==='extra'?h.factor:ult?ult.factor:FACTOR_DEF);
+  $('hNota').value=h?h.nota||'':'';
+  $('hErr').hidden=true;$('btnDelHora').hidden=!h;delHArmed=false;$('btnDelHora').textContent='Eliminar apunte';
+  syncHora();abrir('sheetHora');
+}
+function minForm(){const t=tramoMin($('hDesde').value,$('hHasta').value);return t||parseHoras($('hHoras').value);}
+function factorForm(){const n=parseFloat(String($('hFactor').value).replace(',','.'));return isFinite(n)&&n>0&&n<=5?Math.round(n*100)/100:0;}
+function syncHora(){
+  const ext=H.tipo==='extra';
+  for(const b of $('segHTipo').children)b.setAttribute('aria-pressed',String(b.dataset.ht===H.tipo));
+  $('hfTitle').textContent=(H.id?'Editar ':'')+(ext?'horas extra':'descanso disfrutado');
+  $('hfTitle').textContent=cap($('hfTitle').textContent);
+  $('hFactorBox').hidden=!ext;
+  $('hFactorBox').parentElement.classList.toggle('solo',!ext);
+  const m=minForm();
+  $('hResLab').textContent=ext?`Descanso que generas (${fmtH(m)} × ${fmtF(factorForm()||FACTOR_DEF)})`:'Se descuenta de lo que te deben';
+  $('hRes').textContent=fmtH(ext?Math.round(m*(factorForm()||FACTOR_DEF)):m);
+}
+function tramoAHoras(){const t=tramoMin($('hDesde').value,$('hHasta').value);if(t)$('hHoras').value=t%60?`${Math.floor(t/60)}:${pad(t%60)}`:String(t/60);syncHora();}
+$('btnHoras').addEventListener('click',abrirHoras);
+$('btnBackHoras').addEventListener('click',()=>{cerrar('sheetHoras');render();});
+$('btnHExtra').addEventListener('click',()=>abrirHora(null,'extra'));
+$('btnHDisf').addEventListener('click',()=>abrirHora(null,'disfrute'));
+$('hList').addEventListener('click',e=>{const r=e.target.closest('[data-h]');if(r)abrirHora(horas.find(x=>x.id===r.dataset.h));});
+$('hList').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const r=e.target.closest('[data-h]');if(r){e.preventDefault();abrirHora(horas.find(x=>x.id===r.dataset.h));}});
+$('btnBackHora').addEventListener('click',()=>{cerrar('sheetHora');H=null;});
+$('segHTipo').addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(b){H.tipo=b.dataset.ht;syncHora();}});
+$('hDesde').addEventListener('input',tramoAHoras);$('hHasta').addEventListener('input',tramoAHoras);
+$('hHoras').addEventListener('input',()=>{if($('hDesde').value||$('hHasta').value){$('hDesde').value='';$('hHasta').value='';}syncHora();});
+$('hFactor').addEventListener('input',syncHora);
+$('formHora').addEventListener('submit',async e=>{
+  e.preventDefault();if(savingH)return;
+  const err=$('hErr');err.hidden=true;const fail=m=>{err.textContent=m;err.hidden=false;};
+  const fecha=$('hFecha').value,minutos=minForm(),ext=H.tipo==='extra',factor=ext?factorForm():1;
+  if(!fecha)return fail('Pon la fecha.');
+  if(!(minutos>0))return fail('Pon la hora de inicio y fin, o escribe las horas (por ejemplo 2,5 o 2:30).');
+  if(minutos>1440)return fail('Son más de 24 horas en un apunte. Revisa las horas.');
+  if(ext&&!factor)return fail('El factor debe ser un número entre 0 y 5, por ejemplo 1,6.');
+  const tramo=tramoMin($('hDesde').value,$('hHasta').value)>0;
+  const row={fecha,tipo:H.tipo,minutos,factor,desde:tramo?$('hDesde').value:null,hasta:tramo?$('hHasta').value:null,nota:$('hNota').value.trim().slice(0,200)};
+  savingH=true;const btn=$('btnSaveHora');btn.disabled=true;btn.textContent='Guardando…';
+  try{
+    const {error}=H.id?await sb.from('horas').update(row).eq('id',H.id):await sb.from('horas').insert(row);
+    if(error)throw error;
+    cerrar('sheetHora');H=null;await cargar();renderHoras();
+    flash(ext?`Guardado: ${fmtH(minutos)} extra = ${fmtH(Math.round(minutos*factor))} de descanso.`:`Guardado: ${fmtH(minutos)} de descanso disfrutado.`);
+  }catch(_){fail('No se pudo guardar. Las horas necesitan conexión: compruébala y vuelve a intentarlo.');}
+  finally{savingH=false;btn.disabled=false;btn.textContent='Guardar';}
+});
+$('btnDelHora').addEventListener('click',async()=>{
+  if(!H||!H.id)return;
+  if(!delHArmed){delHArmed=true;$('btnDelHora').textContent='Pulsa otra vez para eliminar';return;}
+  const {error}=await sb.from('horas').delete().eq('id',H.id);
+  if(error){flash('No se pudo eliminar. Comprueba la conexión.');return;}
+  cerrar('sheetHora');H=null;await cargar();renderHoras();flash('Apunte eliminado.');
 });
 
 /* ---------- cobros en mano ---------- */
